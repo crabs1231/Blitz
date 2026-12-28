@@ -155,3 +155,7 @@ td:first-child,th:first-child{text-align:left;padding-left:0}td:nth-child(2){fon
 .juego.viendo .signos,.juego.viendo .estrellas{display:none}
 .juego.viendo .fichas{margin:8px 0 0;min-height:64px}
 @media(max-height:700px){.juego.viendo .diana{width:118px}.juego.viendo .diana b{font-size:48px}.juego.viendo .fichas .ficha{width:60px}.juego.viendo .fichas{min-height:60px}.juego.viendo .solucion ol{font-size:24px;line-height:1.25;padding:8px}}
+
+.hud .izq{display:flex;gap:16px}
+#velo{position:fixed;inset:0;z-index:8;background:var(--claro);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#velo h1{font-size:64px;margin-bottom:12px}#velo button{width:min(320px,100%)}#velo .nota{max-width:32ch}

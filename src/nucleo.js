@@ -71,13 +71,15 @@ function efimero(padre,clase,cuadros,ms,texto='',pos){if(quieto.matches)return;c
   const a=mover(e,cuadros,ms,{easing:'ease-out',fill:'forwards'});if(a)a.onfinish=()=>e.remove();else e.remove()}
 const onda=(padre,pos,tinta)=>efimero(padre,'onda'+(tinta?' tinta':''),[{transform:'scale(.7)',opacity:.9},{transform:'scale(1.7)',opacity:0}],520,'',pos);
 let avT;function avisar(m){const a=$('#aviso');a.textContent=m;a.className='si';clearTimeout(avT);avT=setTimeout(()=>a.className='',2200)}
-let RID=0,activo=0,tecla=null,J=null; // J: estado del juego en curso
-function parar(){RID++;tecla=null}
+let RID=0,activo=0,tecla=null,pausado=false,J=null; // J: estado del juego en curso
+function parar(){RID++;tecla=null;pausado=false;app.inert=false;const p=$('#velo');if(p)p.remove()}
 // Al salir de la pantalla el bucle se detiene, así que el tiempo queda en pausa.
-function bucle(fn){const my=RID;let u=performance.now();(function f(t){if(my!==RID)return;const dt=lim((t-u)/1000,0,.1);u=t;activo+=dt;fn(dt);if(my===RID)requestAnimationFrame(f)})(u)}
-function luego(ms,fn){const my=RID;setTimeout(()=>{if(my===RID)fn()},ms)}
-const espera=ms=>new Promise(r=>luego(ms,()=>{if(!document.hidden)return r();const my=RID,h=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',h);if(my===RID)r()};document.addEventListener('visibilitychange',h)}));
-document.addEventListener('keydown',e=>{if(tecla&&!e.metaKey&&!e.ctrlKey&&!e.altKey)tecla(e)});
+function bucle(fn){const my=RID;let u=performance.now();(function f(t){if(my!==RID)return;const dt=lim((t-u)/1000,0,.1);u=t;if(!pausado){activo+=dt;fn(dt)}if(my===RID)requestAnimationFrame(f)})(u)}
+// Los temporizadores del juego no avanzan mientras está en pausa.
+function luego(ms,fn){const my=RID;let resta=ms;(function f(){const paso=Math.min(resta,50);setTimeout(()=>{if(my!==RID)return;if(!pausado)resta-=paso;if(resta>0)f();else if(pausado){resta=1;f()}else fn()},paso)})()}
+const espera=ms=>new Promise(r=>luego(ms,r));
+document.addEventListener('keydown',e=>{if($('#pausa')&&!e.repeat&&(e.key==='Escape'||e.key.toLowerCase()==='p')){e.preventDefault();return pausado?seguir():pausar()}
+  if(!pausado&&tecla&&!e.metaKey&&!e.ctrlKey&&!e.altKey)tecla(e)});
 function pantalla(j,html){if(j)document.body.dataset.j=j;else delete document.body.dataset.j;$('meta[name=theme-color]').content=j?FONDO[j]:'#FFFFFF';app.innerHTML=html;scrollTo(0,0)}
 function teclado(el,fn,ok){['1','2','3','4','5','6','7','8','9','⌫','0',ok?'OK':''].forEach(c=>{const b=document.createElement('button');
     if(!c){b.style.visibility='hidden';b.disabled=true}
