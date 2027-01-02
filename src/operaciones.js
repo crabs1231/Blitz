@@ -23,5 +23,5 @@ const GEN=[null,
  ()=>{const d=R(3,8),m=R(1,d-1),x=d*R(2,12);return{q:`${m}/${d} de ${x}`,a:m*x/d,f:'frac'}},
  ()=>{const a=R(21,59),b=R(11,29);return{q:`≈ ${a} × ${b}`,a:a*b,f:'est',est:1}},
  ()=>{const a=R(21,99),b=R(11,49);return{q:`≈ ${a} × ${b}`,a:a*b,f:'est',est:1}}];
-function operacion(n){const l=n>1&&Math.random()<.3?R(Math.max(1,n-3),n-1):n,x=GEN[l]();x.l=l;return x}
-function operacionCorta(n){const m=n<=12?n:pick([9,10,12,16]);let l=n>1&&Math.random()<.3?R(Math.max(1,m-3),m-1):m;if(l>12&&l<16)l=12;const x=GEN[l]();x.l=l;return x}
+function operacion(n){const l=!EX&&n>1&&Math.random()<.3?R(Math.max(1,n-3),n-1):n,x=GEN[l]();x.l=l;return x}
+function operacionCorta(n){const m=n<=12?n:pick([9,10,12,16]);let l=!EX&&n>1&&Math.random()<.3?R(Math.max(1,m-3),m-1):m;if(l>12&&l<16)l=12;const x=GEN[l]();x.l=l;return x}

@@ -10,15 +10,15 @@ function problema(L){const c=reglaO(L);for(let z=0;z<4000;z++){const ns=Array.fr
   if(!ok)continue;const m=v[v.length-1];if(m>c.max||m<(L<=4?3:10)||ns.includes(m)||(c.k>1&&resolver(ns,m,c.k-1,c.ops)))continue;return{ns,meta:m,k:c.k,ops:c.ops}}
   return{ns:[2,3,4],meta:9,k:2,ops:'+−'}}
 function objetivo(){const C=2*Math.PI*44;
-  pantalla('o',`<div class="juego">${HUD('<span class="dato" id="num"></span>')}
+  pantalla('o',`<div class="juego">${HUD('<span class="dato" id="num"></span>')}${EX?'<div class="linea"><i id="tl"></i></div>':''}
   <div class="centro"><div class="diana"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff"/><circle cx="50" cy="50" r="44" fill="none" stroke="#14203C" stroke-opacity=".12" stroke-width="7"/><circle class="arco" id="arco" cx="50" cy="50" r="44" fill="none" stroke="#14203C" stroke-width="7" stroke-dasharray="${C}" transform="rotate(-90 50 50)"/></svg><b id="meta"></b></div>
   <div class="pie" id="pie"></div><div class="fichas" id="fichas"></div><div class="signos" id="signos"></div><div class="estrellas" id="est" style="margin-top:14px"></div></div>
   <div id="solucion" class="solucion" hidden></div>
-  <div class="acciones"><button id="des">Deshacer</button><button id="pista">Pista</button><button id="sol">Solución</button></div></div>`);salida();
-  const niv=new Nivel('o',1),N=valor_('o','dur'),LIM=valor_('o','vel');let i=0,est=0,res=0,err=[],P,ns,hist,sel,op,ayuda,bloq,t0;
+  <div class="acciones"><button id="des">Deshacer</button><button id="pista" ${EX?'hidden':''}>Pista</button><button id="sol">${EX?'Saltar':'Solución'}</button></div></div>`);salida();
+  const niv=nivelDe('o',1),N=valor_('o','dur'),LIM=valor_('o','vel');let i=0,est=0,res=0,err=[],pistas=0,conPista=0,sumaT=0,ops='';const tipos={};let P,ns,hist,sel,op,ayuda,bloq,t0;
   J={get P(){return P},get ns(){return ns},niv};
   const estrellas=n=>$('#est').innerHTML=n?[0,1,2].map(k=>`<svg viewBox="0 0 32 32"><path d="${ESTRELLA}" fill="${k<n?'#14203C':'none'}" stroke="#14203C" stroke-width="2" stroke-linejoin="round"/></svg>`).join(''):'';
-  function cargar(){P=problema(niv.n);ns=P.ns.slice();hist=[];sel=null;op='+';ayuda=bloq=false;t0=activo;$('#num').textContent=`${i+1} de ${N}`;$('#meta').textContent=P.meta;$('#meta').className=P.meta>99?'l3':'';estrellas(0);
+  function cargar(){P=problema(niv.n);ops=P.ops;ns=P.ns.slice();hist=[];sel=null;op='+';ayuda=bloq=false;t0=activo;$('#num').textContent=`${i+1} de ${N}`;$('#meta').textContent=P.meta;$('#meta').className=P.meta>99?'l3':'';estrellas(0);
     $('#signos').innerHTML='';[...P.ops].forEach(o=>{const b=document.createElement('button');b.textContent=o;b.setAttribute('aria-label',{'+':'Sumar','−':'Restar','×':'Multiplicar','÷':'Dividir'}[o]);b.onclick=()=>{if(bloq)return;op=o;tono(660,.04);pintar();estado()};$('#signos').append(b)});
     pintar();estado();brotar($('.diana'))}
   function estado(m){if(m)return void($('#pie').textContent=m);if(sel!=null)return void($('#pie').textContent=`${ns[sel]} ${op} …`);
@@ -39,19 +39,20 @@ function objetivo(){const C=2*Math.PI*44;
     if(!an)return unir(a,k);bloq='une';const my=RID;an.onfinish=()=>{if(my!==RID)return;bloq=false;unir(a,k)}}
   function unir(a,b){const x=OP[op](ns[a],ns[b]);if(x==null||x<0){sel=null;pintar();sacudir($('#fichas'));return estado(op==='÷'?'Esa división no es exacta':'El resultado sería negativo')}
     hist.push(ns.slice());const pos=a<b?b-1:b;const r=ns.filter((_,k)=>k!==a&&k!==b);r.splice(pos,0,x);ns=r;sel=null;tono(520,.08);pintar(pos);estado();if(x===P.meta)gana()}
-  function gana(){bloq='gana';if(ayuda)anotar();const dt=activo-t0,s=ayuda?1:dt<=LIM?3:2;est+=s;res++;estrellas(s);[...$('#est').children].forEach((e,k)=>mover(e,[{transform:'scale(0)'},{transform:'scale(1.25)'},{transform:'none'}],260,{delay:k*90,fill:'backwards'}));
+  function gana(){bloq='gana';if(ayuda)anotar();const dt=activo-t0,s=ayuda?1:dt<=LIM?3:2;sumaT+=dt;if(ayuda)conPista++;contar(tipos,'pista',ayuda);contar(tipos,'solucion',false);est+=s;res++;estrellas(s);[...$('#est').children].forEach((e,k)=>mover(e,[{transform:'scale(0)'},{transform:'scale(1.25)'},{transform:'none'}],260,{delay:k*90,fill:'backwards'}));
     $('#des').disabled=true;onda($('.diana'),{left:'50%',top:'50%',width:'100%',height:'100%',margin:'0',translate:'-50% -50%'});[523,659,784].forEach((f,k)=>tono(f,.2,'sine',.14,k*.1));niv.mover([0,.2,.6,1][s]);luego(1300,sigue)}
   // Guarda una solución de cada problema que costó, para repasarla al final.
-  function anotar(){const s=resolver(P.ns,P.meta,P.k,P.ops);if(s&&!err.some(e=>e.q===P))err.push({q:P,txt:s.map(([a,o,b,x])=>`${a} ${o} ${b} = ${x}`).join(', luego ')})}
+  function anotar(){const s=resolver(P.ns,P.meta,P.k,P.ops);if(s&&!err.some(e=>e.q===P))err.push({q:P,meta:P.meta,ult:s[s.length-1].slice(0,3).join(' '),txt:s.map(([a,o,b,x])=>`${a} ${o} ${b} = ${x}`).join(', ')})}
   // La solución se queda en pantalla, paso a paso, hasta que pulses Continuar.
-  function muestra(){anotar();bloq='ver';niv.mover(-1);sel=null;ns=P.ns.slice();const s=resolver(ns,P.meta,P.k,P.ops)||[];hist=[];pintar();$('#pie').textContent='Una forma de llegar';
+  function muestra(){anotar();sumaT+=activo-t0;contar(tipos,'pista',ayuda);contar(tipos,'solucion',true);bloq='ver';niv.mover(-1);sel=null;ns=P.ns.slice();const s=resolver(ns,P.meta,P.k,P.ops)||[];hist=[];pintar();$('#pie').textContent='Una forma de llegar';
     $('.acciones').hidden=true;$('.juego').classList.add('viendo');const sol=$('#solucion');sol.hidden=false;sol.innerHTML='<ol id="pasos"></ol><button class="principal" id="cont" hidden>Continuar</button>';let k=0;
     (function paso(){luego(1400,()=>{const[a,o,b,x]=s[k++],ia=ns.indexOf(a),ib=ns.findIndex((v,q)=>v===b&&q!==ia);op=o;ns=ns.filter((_,q)=>q!==ia&&q!==ib);ns.push(x);pintar(ns.length-1);
       const li=document.createElement('li');li.textContent=`${a} ${o} ${b} = ${x}`;$('#pasos').append(li);tono(520,.08);if(k<s.length)return paso();
       const c=$('#cont');c.hidden=false;c.focus();c.onclick=()=>{sol.hidden=true;$('.acciones').hidden=false;$('.juego').classList.remove('viendo');sigue()}})})()}
-  function sigue(){if(++i<N)return cargar();terminar('o',niv,{valor:est,unidad:`de ${3*N} estrellas`,ok:res,tot:N,errores:err,hechos:[[`${res} de ${N}`,'resueltos']]})}
+  function sigue(){if(++i<N)return cargar();terminar('o',niv,{valor:est,ok:res,tot:N,seg:sumaT/N,tipos,pistas,d:{errores:err,ops,conPista},titulo:'Cómo se resolvían',filas:err.map(e=>({x:`Meta ${e.meta}`,b:'',y:e.txt})),datos:[[`${res} de ${N}`,'resueltos'],[Math.round(sumaT/N)+' s','por problema']]})}
   $('#des').onclick=()=>{if(bloq||!hist.length)return;ns=hist.pop();sel=null;pintar();estado()};
-  $('#pista').onclick=()=>{if(bloq)return;ayuda=true;const s=resolver(ns,P.meta,ns.length-1,P.ops);sel=null;pintar();estado(s&&s.length?`Prueba ${s[0][0]} ${s[0][1]} ${s[0][2]}`:'Desde aquí no se llega. Deshaz un paso.')};
-  $('#sol').onclick=()=>{if(!bloq)muestra()};
-  cargar();bucle(()=>{});
+  $('#pista').onclick=()=>{if(bloq)return;ayuda=true;pistas++;const s=resolver(ns,P.meta,ns.length-1,P.ops);sel=null;pintar();estado(s&&s.length?`Prueba ${s[0][0]} ${s[0][1]} ${s[0][2]}`:'Desde aquí no se llega. Deshaz un paso.')};
+  const salta=()=>{bloq='salta';anotar();sumaT+=activo-t0;contar(tipos,'solucion',true);niv.mover(-1);sonMal();estado('Sigue el próximo');sel=null;luego(700,sigue)};
+  $('#sol').onclick=()=>{if(!bloq)EX?salta():muestra()};
+  cargar();bucle(()=>{if(!EX)return;const q=1-(activo-t0)/EX_LIM;if(!bloq){$('#tl').style.transform=`scaleX(${Math.max(0,q)})`;if(q<=0)salta()}});
 }

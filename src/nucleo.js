@@ -2,19 +2,20 @@
 /* Datos, dificultad adaptativa, sonido y utilidades compartidas */
 const $=s=>document.querySelector(s),app=$('#app');
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)],lim=(x,a,b)=>Math.max(a,Math.min(b,x));
-const CLAVE='blitz3',META_MIN=15,MAX=20,JUEGOS=['r','o','l','e'],NOMBRE={r:'Ráfaga',o:'Objetivo',l:'Lluvia',e:'Eco'};
-const FONDO={r:'#FFF0C7',o:'#FFE0D8',l:'#D6F1FA',e:'#EBE5FE'};
+const CLAVE='blitz3',META_MIN=15,MAX=20,ENTRENO=['r','o','l','e'],JUEGOS=[...ENTRENO,'b'],NOMBRE={r:'Ráfaga',o:'Objetivo',l:'Lluvia',e:'Eco',b:'Bloques'};
+const FONDO={r:'#FFF0C7',o:'#FFE0D8',l:'#D6F1FA',e:'#EBE5FE',b:'#DDF5E8'};
 const ICONO={ // un dibujo por mecánica, mismo grosor y sin adornos
  r:'<svg viewBox="0 0 64 64" aria-hidden="true" fill="#14203C"><rect x="22" y="10" width="38" height="10" rx="5"/><rect x="4" y="27" width="56" height="10" rx="5"/><rect x="32" y="44" width="28" height="10" rx="5"/></svg>',
  o:'<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#14203C" stroke-width="7"><circle cx="32" cy="32" r="25"/><circle cx="32" cy="32" r="9" fill="#14203C" stroke="none"/></svg>',
  l:'<svg viewBox="0 0 64 64" aria-hidden="true" fill="#14203C"><path d="M32 4C40 17 52 27 52 41a20 19 0 0 1-40 0C12 27 24 17 32 4z"/></svg>',
  e:'<svg viewBox="0 0 64 64" aria-hidden="true" fill="#14203C"><circle cx="11" cy="32" r="8"/><path d="M27 14a26 26 0 0 1 0 36M43 6a40 40 0 0 1 0 52" fill="none" stroke="#14203C" stroke-width="7" stroke-linecap="round"/></svg>',
+ b:'<svg viewBox="0 0 64 64" aria-hidden="true" fill="#14203C"><rect x="2" y="18" width="22" height="28" rx="5"/><rect x="31" y="18" width="15" height="28" rx="5"/><rect x="53" y="18" width="9" height="28" rx="4"/></svg>',
  pos:'<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#14203C" stroke-width="5"><circle cx="16" cy="16" r="11"/><circle cx="48" cy="16" r="11" fill="#14203C"/><circle cx="16" cy="48" r="11" fill="#14203C"/><circle cx="48" cy="48" r="11"/></svg>',
  num:'<svg viewBox="0 0 64 64" aria-hidden="true" fill="#14203C" font-family="Barlow Condensed" font-weight="700" font-size="52"><text x="32" y="50" text-anchor="middle">472</text></svg>'};
 const ESTRELLA='M16 2l4.3 9 9.7 1.3-7.1 6.8 1.8 9.7L16 24.1l-8.7 4.7 1.8-9.7L2 12.3 11.700 11z';
 
 /* ---- datos ---- */
-const vacio=()=>({v:3,niv:{r:1,o:1,l:1,ep:1,en:1},base:{},rec:{r:0,o:0,l:0,ep:0,en:0},dias:{},sonido:false,modo:'p',aj:{}});
+const vacio=()=>({v:3,niv:{r:1,o:1,l:1,ep:1,en:1,b:1},base:{},rec:{r:0,o:0,l:0,ep:0,en:0,b:0},gr:{},h:[],tv:{},ex:null,exs:[],dias:{},sonido:false,modo:'p',aj:{}});
 function leer(s){ // acepta respaldos de v3 y de v2
   if(s&&s.v===3&&s.niv&&s.dias){const b=vacio();return{...b,...s,niv:{...b.niv,...s.niv},rec:{...b.rec,...s.rec}}}
   if(s&&s.v===2&&s.lvl&&s.days){const n=vacio();for(const g of['r','o'])if(s.played&&s.played[g]){n.niv[g]=n.base[g]=s.lvl[g];n.rec[g]=s.best[g]}
@@ -38,10 +39,10 @@ function racha(){ // un comodín por semana, no cubre dos días seguidos
 // El orden de los 4 juegos rota cada día; el entreno se completa al jugar los 4.
 function orden(){const d=new Date(),i=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%4;
   const hoy=fecha(),previo=Object.keys(S.dias).some(k=>k!==hoy&&Object.keys(S.dias[k].j).length);
-  return previo?[...JUEGOS.slice(i),...JUEGOS.slice(0,i)]:JUEGOS}
+  return previo?[...ENTRENO.slice(i),...ENTRENO.slice(0,i)]:ENTRENO}
 const pendiente=()=>orden().find(g=>!dia().j[g]);
 
-/* ---- dificultad adaptativa: la misma regla en los 4 juegos ----
+/* ---- dificultad adaptativa: la misma regla en todos los juegos ----
    Cada partida arranca por debajo de tu nivel y se mueve con cada respuesta. */
 class Nivel{
   constructor(k,calienta=2){this.k=k;this.antes=S.niv[k];this.diag=!S.base[k];this.v=lim((this.diag?1:this.antes-calienta)+DIF[elegido(k[0]).dif],1,MAX);this.hist=[this.v];this.pinta()}
@@ -71,6 +72,7 @@ function efimero(padre,clase,cuadros,ms,texto='',pos){if(quieto.matches)return;c
   const a=mover(e,cuadros,ms,{easing:'ease-out',fill:'forwards'});if(a)a.onfinish=()=>e.remove();else e.remove()}
 const onda=(padre,pos,tinta)=>efimero(padre,'onda'+(tinta?' tinta':''),[{transform:'scale(.7)',opacity:.9},{transform:'scale(1.7)',opacity:0}],520,'',pos);
 let avT;function avisar(m){const a=$('#aviso');a.textContent=m;a.className='si';clearTimeout(avT);avT=setTimeout(()=>a.className='',2200)}
+let EX=null; // examen en curso: {i, k}
 let RID=0,activo=0,tecla=null,pausado=false,J=null; // J: estado del juego en curso
 function parar(){RID++;tecla=null;pausado=false;app.inert=false;const p=$('#velo');if(p)p.remove()}
 // Al salir de la pantalla el bucle se detiene, así que el tiempo queda en pausa.
